@@ -1,0 +1,34 @@
+{
+  "id": "/mobile",
+  "name": "SpecLens Device Agent",
+  "short_name": "SpecLens",
+  "description": "Pindai spesifikasi HP, tablet, atau komputer langsung dari browser lalu kirim ke dashboard SpecLens.",
+  "start_url": "/mobile",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070a11",
+  "theme_color": "#0b111c",
+  "lang": "id",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

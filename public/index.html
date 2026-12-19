@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpecLens — Device Spec Dashboard</title>
+  <meta name="description" content="Dashboard spesifikasi perangkat: CPU, RAM, GPU, storage, OS dan jaringan. Jalankan satu perintah di terminal untuk memindai perangkat.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="SpecLens dashboard">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8"/>
+          <path d="M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8"/>
+          <path d="M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16"/>
+          <path d="M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16"/>
+          <circle cx="12" cy="12" r="3.2"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">SpecLens</span>
+        <span class="brand-sub">Device Spec Dashboard</span>
+      </span>
+    </a>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" id="refreshBtn" type="button" title="Muat ulang data">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <path d="M21 3v6h-6"/>
+        </svg>
+        <span class="btn-label">Refresh</span>
+      </button>
+      <button class="btn btn-primary" id="addBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        <span class="btn-label">Add New Device</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Perangkat</h1>
+        <p class="page-subtitle">Spesifikasi lengkap setiap perangkat yang pernah dipindai — komputer lewat terminal, HP/tablet lewat browser. Klik kartu untuk melihat detail atau menyalin ringkasan.</p>
+      </div>
+    </div>
+
+    <section class="stats" aria-label="Ringkasan dashboard">
+      <div class="stat">
+        <div class="stat-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="12" rx="2"/>
+            <path d="M8 20h8M12 16v4"/>
+          </svg>
+          Perangkat
+        </div>
+        <div class="stat-value" id="statDevices">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="5" width="14" height="14" rx="2"/>
+            <path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>
+          </svg>
+          Total RAM
+        </div>
+        <div class="stat-value" id="statMemory">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3 2"/>
+          </svg>
+          Pemindaian terakhir
+        </div>
+        <div class="stat-value" id="statLastScan">—</div>
+      </div>
+    </section>
+
+    <div class="alert" id="errorState" role="alert" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 8v5M12 16.5v.01"/>
+      </svg>
+      <span id="errorText">Gagal memuat data.</span>
+    </div>
+
+    <div class="toolbar">
+      <label class="search">
+        <span class="sr-only">Cari perangkat</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="m20 20-3.5-3.5"/>
+        </svg>
+        <input id="searchInput" type="search" placeholder="Cari hostname, OS, CPU, GPU, IP…" autocomplete="off" spellcheck="false">
+      </label>
+      <span class="toolbar-meta" id="resultCount"></span>
+    </div>
+
+    <section class="grid" id="deviceGrid" aria-live="polite" aria-busy="true"></section>
+
+    <section class="empty" id="emptyState" hidden>
+      <span class="empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="12" rx="2"/>
+          <path d="M8 20h8M12 16v4"/>
+          <path d="M7 8.5 9.5 11 7 13.5"/>
+          <path d="M12.5 13.5H16"/>
+        </svg>
+      </span>
+      <h2>Belum ada perangkat</h2>
+      <p>Jalankan perintah pemindaian di terminal perangkat, atau gunakan tab HP / Tablet untuk perangkat tanpa terminal. Hasilnya akan muncul di sini secara otomatis.</p>
+      <button class="btn btn-primary" id="emptyAddBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        Lihat perintah pemindaian
+      </button>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <p><strong>SpecLens</strong> hanya menyimpan spesifikasi perangkat. Agent tidak mengirim password, isi file, serial number, environment variable, atau riwayat perintah.</p>
+    <p>Data disimpan lokal di SQLite pada server ini. Hapus perangkat kapan saja dari dashboard.</p>
+  </footer>
+
+  <dialog class="modal" id="addDialog" aria-labelledby="addTitle">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <div>
+          <h2 id="addTitle">Tambah perangkat baru</h2>
+          <p>Jalankan satu perintah di terminal, atau pindai QR untuk HP/tablet tanpa terminal.</p>
+        </div>
+        <button class="modal-close" id="closeDialogBtn" type="button" aria-label="Tutup dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs" role="tablist" aria-label="Pilih sistem operasi">
+          <button class="tab" id="tabUnix" type="button" role="tab" aria-selected="true" aria-controls="panelUnix">Linux / macOS</button>
+          <button class="tab" id="tabWindows" type="button" role="tab" aria-selected="false" aria-controls="panelWindows">Windows</button>
+          <button class="tab" id="tabMobile" type="button" role="tab" aria-selected="false" aria-controls="panelMobile">HP / Tablet</button>
+        </div>
+
+        <div class="tab-panel" id="panelUnix" role="tabpanel" aria-labelledby="tabUnix">
+          <div class="command-card">
+            <div class="command-head">
+              <span>Terminal</span>
+              <button class="btn btn-ghost btn-icon" type="button" data-copy-target="cmdUnix" aria-label="Salin perintah Linux dan macOS" title="Salin perintah">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+              </button>
+            </div>
+            <code class="command" id="cmdUnix">Memuat…</code>
+          </div>
+          <div class="command-card">
+            <div class="command-head">
+              <span>Hanya pratinjau (tidak mengirim)</span>
+              <button class="btn btn-ghost btn-icon" type="button" data-copy-target="cmdUnixDry" aria-label="Salin perintah pratinjau" title="Salin perintah">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+              </button>
+            </div>
+            <code class="command" id="cmdUnixDry">Memuat…</code>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panelWindows" role="tabpanel" aria-labelledby="tabWindows" hidden>
+          <div class="command-card">
+            <div class="command-head">
+              <span>PowerShell</span>
+              <button class="btn btn-ghost btn-icon" type="button" data-copy-target="cmdWindows" aria-label="Salin perintah Windows" title="Salin perintah">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+              </button>
+            </div>
+            <code class="command" id="cmdWindows">Memuat…</code>
+          </div>
+          <div class="command-card">
+            <div class="command-head">
+              <span>Hanya pratinjau (tidak mengirim)</span>
+              <button class="btn btn-ghost btn-icon" type="button" data-copy-target="cmdWindowsDry" aria-label="Salin perintah pratinjau Windows" title="Salin perintah">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+              </button>
+            </div>
+            <code class="command" id="cmdWindowsDry">Memuat…</code>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panelMobile" role="tabpanel" aria-labelledby="tabMobile" hidden>
+          <div class="qr-panel">
+            <a class="qr-box" id="mobileQrLink" href="/mobile" target="_blank" rel="noopener" title="Buka agent mobile SpecLens">
+              <img id="mobileQr" alt="QR code menuju agent mobile SpecLens" width="180" height="180">
+              <span class="qr-caption">Pindai dengan kamera HP</span>
+            </a>
+            <div class="qr-info">
+              <h3>Agent untuk HP &amp; tablet</h3>
+              <p>Buka di browser HP — tanpa Termux, tanpa APK. Pilih <em>Tambahkan ke layar utama</em> agar terpasang seperti aplikasi.</p>
+              <div class="command-card">
+                <div class="command-head">
+                  <span>Tautan agent mobile</span>
+                  <button class="btn btn-ghost btn-icon" type="button" data-copy-target="cmdMobile" aria-label="Salin tautan agent mobile" title="Salin tautan">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="9" y="9" width="11" height="11" rx="2"/>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                    </svg>
+                  </button>
+                </div>
+                <code class="command" id="cmdMobile">Memuat…</code>
+              </div>
+              <ul class="mobile-points">
+                <li>Android (Chrome), iPhone/iPad (Safari), atau browser HP lain.</li>
+                <li>Mengirim OS, browser, model, layar, GPU (WebGL), jaringan, dan baterai bila tersedia.</li>
+                <li>RAM total, model CPU, dan disk fisik tidak dapat dibaca browser dan ditandai “—”, bukan dikira-kira.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="hint">
+          <strong>Transparan:</strong> agent mencetak ringkasan spesifikasi sebelum mengirim. Gunakan perintah pratinjau untuk melihat JSON lengkap tanpa mengirim apa pun.
+          <ul>
+            <li>Linux/macOS: butuh <code>bash</code>, <code>curl</code> dan utilitas standar sistem.</li>
+            <li>Windows: butuh PowerShell 5.1+ (tersedia bawaan di Windows 10/11).</li>
+            <li>HP/tablet: cukup browser; QR di atas sudah memakai alamat LAN server. Untuk pemasangan PWA penuh (mode offline), akses dashboard lewat HTTPS.</li>
+            <li>Jalankan ulang perintah atau scan yang sama untuk memperbarui data perangkat.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/assets/app.js"></script>
+</body>
+</html>

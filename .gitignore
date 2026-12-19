@@ -1,0 +1,24 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Local environment / secrets
+.env
+.env.*
+*.local
+*.log
+
+# Dependencies / caches
+node_modules/
+__pycache__/
+.venv/
+venv/
+
+# SpecLens runtime data (SQLite)
+data/
+*.db
+*.db-wal
+*.db-shm

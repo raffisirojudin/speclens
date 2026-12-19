@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Scan Perangkat — SpecLens</title>
+  <meta name="description" content="Pindai spesifikasi HP, tablet, atau komputer langsung dari browser lalu kirim ke dashboard SpecLens. Tanpa Termux, tanpa APK.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b111c">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SpecLens">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="SpecLens dashboard">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8"/>
+          <path d="M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8"/>
+          <path d="M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16"/>
+          <path d="M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16"/>
+          <circle cx="12" cy="12" r="3.2"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">SpecLens</span>
+        <span class="brand-sub">Mobile Agent</span>
+      </span>
+    </a>
+    <div class="topbar-actions">
+      <a class="btn btn-ghost" href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="13" rx="2"/>
+          <path d="M8 21h8M12 17v4"/>
+        </svg>
+        <span class="btn-label">Dashboard</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="container narrow">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Scan perangkat ini</h1>
+        <p class="page-subtitle">Agent berbasis browser untuk HP, tablet, atau komputer tanpa terminal. Tanpa Termux, tanpa APK — cukup buka halaman ini dan tambahkan ke layar utama.</p>
+      </div>
+      <button class="btn btn-primary" id="installBtn" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12M7 10l5 5 5-5"/>
+          <path d="M4 19h16"/>
+        </svg>
+        Install app
+      </button>
+    </div>
+
+    <div class="alert" id="mobileError" role="alert" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 8v5M12 16.5v.01"/>
+      </svg>
+      <span id="mobileErrorText">Terjadi kesalahan.</span>
+    </div>
+
+    <section class="section scan-card" aria-labelledby="scanTitle">
+      <div class="scan-head">
+        <span class="os-icon os-other scan-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2.5" width="12" height="19" rx="2.5"/>
+            <path d="M10.5 18.5h3"/>
+          </svg>
+        </span>
+        <div class="scan-head-text">
+          <h2 id="scanTitle">Deteksi otomatis</h2>
+          <p class="scan-status" id="scanStatus" data-state="busy">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="scanStatusText">Mendeteksi perangkat…</span>
+          </p>
+        </div>
+      </div>
+
+      <label class="field">
+        <span>Nama perangkat</span>
+        <input id="deviceName" type="text" maxlength="100" placeholder="Contoh: HP Rafi" autocomplete="off" spellcheck="false">
+        <small>Beri nama agar mudah dikenali di dashboard.</small>
+      </label>
+
+      <dl class="kv" id="specPreview" aria-live="polite"></dl>
+
+      <p class="mobile-note" id="httpLimitNote" hidden>
+        Koneksi HTTP: Chrome menyamarkan versi Android dan model perangkat (UA dikurangi), dan perkiraan RAM atau penyimpanan situs hanya tersedia di HTTPS. Data yang memang tidak bisa diakses browser tetap ditandai jujur.
+      </p>
+
+      <p class="mobile-note">
+        Browser sengaja tidak memberi akses ke RAM total, model CPU, atau disk fisik. Data yang tidak tersedia ditandai jujur, bukan dikira-kira.
+      </p>
+
+      <div class="scan-actions">
+        <button class="btn btn-primary" id="sendBtn" type="button" disabled>Kirim ke Dashboard</button>
+        <button class="btn btn-ghost" id="jsonBtn" type="button" aria-expanded="false" aria-controls="jsonPreview">Lihat JSON</button>
+      </div>
+      <pre class="json-preview" id="jsonPreview" hidden></pre>
+    </section>
+
+    <section class="section success-card" id="successCard" hidden aria-live="polite">
+      <span class="success-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5"/>
+        </svg>
+      </span>
+      <h2>Spesifikasi terkirim</h2>
+      <p id="successText">Perangkat ini sudah muncul di dashboard.</p>
+      <div class="scan-actions">
+        <a class="btn btn-primary" id="detailLink" href="/">Lihat detail perangkat</a>
+        <button class="btn btn-ghost" id="scanAgainBtn" type="button">Scan ulang</button>
+      </div>
+    </section>
+
+    <section class="section install-card" aria-labelledby="installTitle">
+      <div class="section-head">
+        <span class="section-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2.5" width="12" height="19" rx="2.5"/>
+            <path d="M10.5 18.5h3"/>
+          </svg>
+        </span>
+        <h2 id="installTitle">Pasang di layar utama</h2>
+      </div>
+      <p class="install-intro">Setelah dipasang, SpecLens terbuka seperti aplikasi biasa — tanpa Play Store atau App Store.</p>
+      <ol class="install-steps">
+        <li><strong>Android (Chrome):</strong> menu <code>⋮</code> → <em>Tambahkan ke layar utama</em> / <em>Instal aplikasi</em>.</li>
+        <li><strong>iPhone / iPad (Safari):</strong> tombol <em>Bagikan</em> → <em>Tambahkan ke Layar Utama</em>.</li>
+        <li><strong>Desktop:</strong> ikon install di address bar, atau menu browser → <em>Install SpecLens</em>.</li>
+      </ol>
+      <p class="mobile-note" id="secureNote" hidden>
+        Halaman ini dibuka lewat HTTP biasa, jadi pemasangan penuh, mode offline, dan sebagian data (model perangkat, versi Android, perkiraan RAM) tidak aktif. Shortcut “Tambahkan ke layar utama” tetap bisa dipakai. Untuk PWA penuh dan data lebih lengkap, akses dashboard lewat HTTPS.
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <p><strong>SpecLens</strong> hanya mengirim spesifikasi perangkat. Tidak ada password, isi file, kontak, riwayat browsing, atau data pribadi lain yang dibaca.</p>
+    <p>ID perangkat disimpan di browser ini (localStorage) agar laporan berulang dikenali sebagai perangkat yang sama.</p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/assets/mobile.js"></script>
+</body>
+</html>
