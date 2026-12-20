@@ -219,7 +219,6 @@ export async function fetchJson(url, options) {
     const message = body?.error?.message ?? `HTTP ${response.status}`;
     const error = new Error(message);
     error.status = response.status;
-    error.code = body?.error?.code;
     error.details = body?.error?.details;
     throw error;
   }

@@ -2,7 +2,6 @@ import {
   qs, qsa, el, formatMemory, relativeTime, formatDateTime, osFamily, osIcon,
   toast, fetchJson, debounce, copyText,
 } from "./util.js";
-import { redirectToLogin, requireAccount, setupAccountControls } from "./auth-client.js";
 
 const state = {
   devices: [],
@@ -183,10 +182,6 @@ async function load({ silent = false } = {}) {
     state.stats = data.stats ?? state.stats;
     setError(null);
   } catch (error) {
-    if (error.status === 401) {
-      redirectToLogin();
-      return;
-    }
     if (!silent || !state.errorShown) {
       setError(`Gagal memuat data dari server: ${error.message}`);
     }
@@ -209,10 +204,6 @@ async function removeDevice(device) {
     toast("Perangkat dihapus");
     await load();
   } catch (error) {
-    if (error.status === 401) {
-      redirectToLogin();
-      return;
-    }
     toast(`Gagal menghapus: ${error.message}`, "error");
   }
 }
@@ -258,71 +249,34 @@ function setupDialog() {
 }
 
 async function fillCommands() {
-  let commands;
+  let commands = null;
   try {
     commands = await fetchJson("/api/install-commands");
-  } catch (error) {
-    if (error.status === 401) {
-      redirectToLogin();
-      return;
-    }
-    const message = `Gagal memuat perintah: ${error.message}`;
-    for (const id of ["cmdUnix", "cmdUnixDry", "cmdWindows", "cmdWindowsDry", "cmdMobile"]) {
-      qs(`#${id}`).textContent = message;
-    }
-    return;
+  } catch {
+    commands = null;
   }
+  const base = window.location.origin;
+  const unix = commands?.unix ?? `curl -fsSL ${base}/install.sh | bash`;
+  const windows = commands?.windows ?? `irm ${base}/install.ps1 | iex`;
+  const mobile = commands?.mobile ?? `${base}/mobile`;
 
-  qs("#cmdUnix").textContent = commands.unix;
-  qs("#cmdUnixDry").textContent = commands.unix_dry;
-  qs("#cmdWindows").textContent = commands.windows;
-  qs("#cmdWindowsDry").textContent = commands.windows_dry;
-  qs("#cmdMobile").textContent = commands.mobile;
+  qs("#cmdUnix").textContent = unix;
+  qs("#cmdUnixDry").textContent = commands?.unix_dry ?? `${unix} -s -- --dry-run`;
+  qs("#cmdWindows").textContent = windows;
+  qs("#cmdWindowsDry").textContent = commands?.windows_dry ?? `$env:SPECLENS_DRY_RUN='1'; ${windows}`;
+  qs("#cmdMobile").textContent = mobile;
 
   const qrLink = qs("#mobileQrLink");
   const qrImg = qs("#mobileQr");
-  qrLink.href = commands.mobile;
+  qrLink.href = mobile;
   qrLink.classList.remove("is-unavailable");
   qrImg.addEventListener("error", () => qrLink.classList.add("is-unavailable"), { once: true });
-  qrImg.src = `/api/qr.svg?text=${encodeURIComponent(commands.mobile)}`;
+  qrImg.src = `/api/qr.svg?text=${encodeURIComponent(mobile)}`;
 }
 
 /* ---------------------------------------------------------------- init */
 
-function setupAccountActions() {
-  const rotateBtn = qs("#rotateTokenBtn");
-  if (!rotateBtn) return;
-  rotateBtn.addEventListener("click", async () => {
-    const confirmed = window.confirm("Ganti token akun? Perintah dan tautan agent yang lama tidak bisa mengirim laporan lagi.");
-    if (!confirmed) return;
-    rotateBtn.disabled = true;
-    try {
-      await fetchJson("/api/auth/rotate-token", { method: "POST" });
-      toast("Token diganti. Salin ulang perintah atau QR baru.");
-      await fillCommands();
-    } catch (error) {
-      if (error.status === 401) {
-        redirectToLogin();
-        return;
-      }
-      toast(`Gagal mengganti token: ${error.message}`, "error");
-    } finally {
-      rotateBtn.disabled = false;
-    }
-  });
-}
-
-async function init() {
-  let user;
-  try {
-    user = await requireAccount();
-  } catch (error) {
-    setError(`Gagal memeriksa sesi: ${error.message}`);
-    return;
-  }
-  if (!user) return;
-  setupAccountControls(user);
-  setupAccountActions();
+function init() {
   setupDialog();
   fillCommands();
 

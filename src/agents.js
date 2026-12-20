@@ -2,23 +2,18 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 export const AGENT_PLACEHOLDER = "__SPECLENS_URL__";
-export const TOKEN_PLACEHOLDER = "__SPECLENS_TOKEN__";
 
 /**
- * Load an agent template and inject the dashboard base URL and account token.
+ * Load an agent template and inject the dashboard base URL.
  * @param {string} agentDir Directory containing speclens.sh / speclens.ps1.
  * @param {"bash" | "powershell"} kind
  * @param {string} baseUrl Public dashboard URL without trailing slash.
- * @param {string} [token] Account ingest token embedded into the agent.
  */
-export async function renderAgent(agentDir, kind, baseUrl, token = "") {
+export async function renderAgent(agentDir, kind, baseUrl) {
   const file = kind === "bash" ? "speclens.sh" : "speclens.ps1";
   const template = await fs.readFile(path.join(agentDir, file), "utf8");
   const safeUrl = baseUrl.replace(/["'`$\\\r\n]/g, "");
-  const safeToken = String(token).replace(/[^A-Za-z0-9_-]/g, "");
-  return template
-    .replaceAll(AGENT_PLACEHOLDER, safeUrl)
-    .replaceAll(TOKEN_PLACEHOLDER, safeToken);
+  return template.replaceAll(AGENT_PLACEHOLDER, safeUrl);
 }
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
@@ -49,18 +44,16 @@ export function mobileBaseFor(baseUrl, lanIps = []) {
 }
 
 /** One-liner commands shown in the dashboard UI. */
-export function oneLiners(baseUrl, mobileBaseUrl = baseUrl, token = "") {
+export function oneLiners(baseUrl, mobileBaseUrl = baseUrl) {
   const base = baseUrl.replace(/\/+$/, "");
   const mobileBase = mobileBaseUrl.replace(/\/+$/, "");
-  const safeToken = String(token ?? "").replace(/[^A-Za-z0-9_-]/g, "");
-  const query = safeToken ? `?token=${safeToken}` : "";
-  const unix = `curl -fsSL "${base}/install.sh${query}" | bash`;
-  const windows = `irm "${base}/install.ps1${query}" | iex`;
+  const unix = `curl -fsSL ${base}/install.sh | bash`;
+  const windows = `irm ${base}/install.ps1 | iex`;
   return {
     unix,
     unix_dry: `${unix} -s -- --dry-run`,
     windows,
     windows_dry: `$env:SPECLENS_DRY_RUN='1'; ${windows}`,
-    mobile: `${mobileBase}/mobile${safeToken ? `#t=${safeToken}` : ""}`,
+    mobile: `${mobileBase}/mobile`,
   };
 }

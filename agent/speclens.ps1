@@ -17,7 +17,6 @@
     $AgentVersion = '1.0.0'
 
     $ServerUrl = if ($env:SPECLENS_URL) { $env:SPECLENS_URL.Trim().TrimEnd('/') } else { '__SPECLENS_URL__' }
-    $ServerToken = if ($env:SPECLENS_TOKEN) { $env:SPECLENS_TOKEN.Trim() } else { '__SPECLENS_TOKEN__' }
     $DryRun = ($env:SPECLENS_DRY_RUN -eq '1')
 
     if (-not $ServerUrl) {
@@ -226,17 +225,11 @@
         return
     }
 
-    if (-not $ServerToken -or $ServerToken -eq '__SPECLENS_TOKEN__') {
-        Write-Host 'SpecLens error: missing account token. Copy the install command from your SpecLens dashboard.' -ForegroundColor Red
-        return
-    }
-
     Write-Host "Sending report to $ServerUrl/api/report ..."
     try {
         $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
-        $headers = @{ Authorization = "Bearer $ServerToken" }
         $response = Invoke-RestMethod -Uri "$ServerUrl/api/report" -Method Post `
-            -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $bytes -TimeoutSec 20
+            -ContentType 'application/json; charset=utf-8' -Body $bytes -TimeoutSec 20
         Write-Host 'Report saved.' -ForegroundColor Green
         Write-Host "View device: $ServerUrl/device/$deviceId" -ForegroundColor Cyan
         Write-Host ''

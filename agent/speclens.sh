@@ -19,7 +19,6 @@ set -u
 
 AGENT_VERSION="1.0.0"
 SERVER_URL="${SPECLENS_URL:-__SPECLENS_URL__}"
-SERVER_TOKEN="${SPECLENS_TOKEN:-__SPECLENS_TOKEN__}"
 DRY_RUN="${SPECLENS_DRY_RUN:-0}"
 QUIET=0
 USE_COLOR=1
@@ -42,7 +41,6 @@ Options:
 
 Environment:
   SPECLENS_URL      Dashboard base URL.
-  SPECLENS_TOKEN    Account ingest token (embedded by the dashboard command).
   SPECLENS_DRY_RUN  Set to 1 to enable dry-run mode.
   NO_COLOR          Set to any value to disable colors.
 EOF
@@ -548,19 +546,13 @@ if [ "$DRY_RUN" = "1" ]; then
   exit 0
 fi
 
-if [ -z "$SERVER_TOKEN" ]; then
-  fail "missing account token; copy the install command from your SpecLens dashboard."
-  exit 1
-fi
-
 say "Sending report to ${C_ACCENT}${SERVER_URL}/api/report${C_RESET} ..."
 
 response=""
 status=""
 if have curl; then
   response=$(printf '%s' "$PAYLOAD" | curl -sS --max-time 20 -w '\n%{http_code}' \
-    -H 'Content-Type: application/json' -H "Authorization: Bearer ${SERVER_TOKEN}" \
-    -H "User-Agent: speclens-agent/${AGENT_VERSION}" \
+    -H 'Content-Type: application/json' -H "User-Agent: speclens-agent/${AGENT_VERSION}" \
     --data-binary @- "${SERVER_URL}/api/report" 2>&1)
   status=$(printf '%s' "$response" | tail -n1)
   response=$(printf '%s' "$response" | sed '$d')
@@ -569,7 +561,6 @@ elif have wget; then
   tmp_code=$(mktemp 2>/dev/null || echo "/tmp/speclens-code.$$")
   printf '%s' "$PAYLOAD" > "${tmp_body}.payload" 2>/dev/null || true
   wget -q -O "$tmp_body" --server-response --header='Content-Type: application/json' \
-    --header="Authorization: Bearer ${SERVER_TOKEN}" \
     --post-file="${tmp_body}.payload" "${SERVER_URL}/api/report" 2>"$tmp_code"
   status=$(awk '/HTTP\// {code = $2} END {print code}' "$tmp_code" 2>/dev/null)
   response=$(cat "$tmp_body" 2>/dev/null)

@@ -22,30 +22,9 @@ test("mobileBaseFor prefers private LAN ranges over link-local addresses", () =>
   );
 });
 
-test("oneLiners embeds the account token and uses the mobile base for mobile", () => {
-  const token = "abcdefghijklmnopqrstuvwxyz012345";
-  const commands = oneLiners("https://spec.example.com", "https://spec.example.com", token);
-  assert.equal(
-    commands.unix,
-    `curl -fsSL "https://spec.example.com/install.sh?token=${token}" | bash`,
-  );
-  assert.equal(
-    commands.windows,
-    `irm "https://spec.example.com/install.ps1?token=${token}" | iex`,
-  );
-  assert.equal(commands.mobile, `https://spec.example.com/mobile#t=${token}`);
-  assert.match(commands.unix_dry, /--dry-run$/);
-  assert.match(commands.windows_dry, /^\$env:SPECLENS_DRY_RUN='1'; irm /);
-
-  const local = oneLiners("http://localhost:3000", "http://192.168.1.9:3000", token);
-  assert.equal(local.mobile, `http://192.168.1.9:3000/mobile#t=${token}`);
-
-  const noToken = oneLiners("http://localhost:3000", "http://192.168.1.9:3000");
-  assert.equal(noToken.unix, 'curl -fsSL "http://localhost:3000/install.sh" | bash');
-  assert.equal(noToken.mobile, "http://192.168.1.9:3000/mobile");
-});
-
-test("oneLiners strips unsafe token characters", () => {
-  const commands = oneLiners("https://spec.example.com", "https://spec.example.com", 'abc"$(x)');
-  assert.equal(commands.unix, 'curl -fsSL "https://spec.example.com/install.sh?token=abcx" | bash');
+test("oneLiners uses the mobile base only for the mobile URL", () => {
+  const commands = oneLiners("http://localhost:3000", "http://192.168.1.9:3000");
+  assert.equal(commands.unix, "curl -fsSL http://localhost:3000/install.sh | bash");
+  assert.equal(commands.windows, "irm http://localhost:3000/install.ps1 | iex");
+  assert.equal(commands.mobile, "http://192.168.1.9:3000/mobile");
 });
