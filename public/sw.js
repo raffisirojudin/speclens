@@ -2,7 +2,7 @@
  * Caches the app shell so the agent opens instantly (and offline) once it has
  * been visited. API calls are always network-only so reports never go stale.
  */
-const CACHE_NAME = "speclens-shell-v2";
+const CACHE_NAME = "speclens-shell-v3";
 const SHELL = [
   "/mobile",
   "/assets/app.css",

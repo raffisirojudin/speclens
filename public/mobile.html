@@ -92,6 +92,10 @@
 
       <dl class="kv" id="specPreview" aria-live="polite"></dl>
 
+      <p class="mobile-note" id="tokenNote" hidden>
+        Halaman ini belum terhubung ke akun. <a href="/login">Masuk atau daftar</a> di dashboard, lalu buka tab <strong>HP / Tablet</strong> untuk memindai QR atau menyalin tautan agent mobile. Anda tetap bisa melihat pratinjau data di bawah.
+      </p>
+
       <p class="mobile-note" id="httpLimitNote" hidden>
         Koneksi HTTP: Chrome menyamarkan versi Android dan model perangkat (UA dikurangi), dan perkiraan RAM atau penyimpanan situs hanya tersedia di HTTPS. Data yang memang tidak bisa diakses browser tetap ditandai jujur.
       </p>
@@ -145,7 +149,7 @@
 
   <footer class="site-foot">
     <p><strong>SpecLens</strong> hanya mengirim spesifikasi perangkat. Tidak ada password, isi file, kontak, riwayat browsing, atau data pribadi lain yang dibaca.</p>
-    <p>ID perangkat disimpan di browser ini (localStorage) agar laporan berulang dikenali sebagai perangkat yang sama.</p>
+    <p>ID perangkat dan token akun disimpan di browser ini (localStorage) agar laporan berulang masuk ke akun yang sama.</p>
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

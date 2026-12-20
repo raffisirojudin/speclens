@@ -1,0 +1,38 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOST: "0.0.0.0"
+      SPECLENS_DB: /data/speclens.db
+      SPECLENS_PUBLIC_URL: ${SPECLENS_PUBLIC_URL:?Set SPECLENS_PUBLIC_URL in .env}
+      SPECLENS_TRUST_PROXY: "1"
+      SPECLENS_ALLOW_REGISTRATION: ${SPECLENS_ALLOW_REGISTRATION:-1}
+      SPECLENS_REGISTRATION_CODE: ${SPECLENS_REGISTRATION_CODE:-}
+    volumes:
+      - speclens-data:/data
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  speclens-data:
+  caddy-data:
+  caddy-config:

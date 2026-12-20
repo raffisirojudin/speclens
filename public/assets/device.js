@@ -2,6 +2,7 @@ import {
   qs, el, formatMemory, formatMemoryExact, formatBytes, formatUptime, formatDateTime, relativeTime,
   formatNetworkInfo, osFamily, osIcon, toast, copyText, fetchJson,
 } from "./util.js";
+import { redirectToLogin, requireAccount, setupAccountControls } from "./auth-client.js";
 
 const loadingBox = qs("#detailLoading");
 const errorBox = qs("#detailError");
@@ -356,6 +357,10 @@ async function load({ silent = false } = {}) {
       showDevice(device);
     }
   } catch (error) {
+    if (error.status === 401) {
+      redirectToLogin();
+      return;
+    }
     if (error.status === 404) {
       showError("Perangkat tidak ditemukan. Mungkin sudah dihapus dari dashboard.");
     } else if (!silent) {
@@ -364,8 +369,18 @@ async function load({ silent = false } = {}) {
   }
 }
 
-function init() {
+async function init() {
   state.id = getDeviceId();
+  let user;
+  try {
+    user = await requireAccount();
+  } catch (error) {
+    showError(`Gagal memeriksa sesi: ${error.message}`);
+    return;
+  }
+  if (!user) return;
+  setupAccountControls(user);
+
   qs("#refreshBtn").addEventListener("click", async () => {
     await load();
     if (!errorBox.hidden) return;

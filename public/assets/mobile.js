@@ -3,9 +3,12 @@ import { detectArch, detectBrowser, detectModel, detectOs, isReducedAndroidUa } 
 
 const AGENT_VERSION = "1.0.0";
 const DEVICE_KEY = "speclens.deviceId";
+const TOKEN_KEY = "speclens.ingestToken";
+const TOKEN_RE = /^[A-Za-z0-9_-]{20,128}$/;
 
 const state = {
   deviceId: null,
+  token: null,
   info: null,
   defaultName: "Perangkat",
   ready: false,
@@ -61,6 +64,45 @@ function getOrCreateDeviceId() {
     }
   }
   return id;
+}
+
+function tokenFromHash() {
+  const raw = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
+  if (!raw) return "";
+  try {
+    const params = new URLSearchParams(raw);
+    return (params.get("t") || params.get("token") || "").trim();
+  } catch {
+    return "";
+  }
+}
+
+function loadIngestToken() {
+  try {
+    const incoming = tokenFromHash();
+    if (TOKEN_RE.test(incoming)) {
+      try {
+        localStorage.setItem(TOKEN_KEY, incoming);
+      } catch {
+        /* storage blocked: keep in memory for this visit */
+      }
+      try {
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+      } catch {
+        /* ignore */
+      }
+      return incoming;
+    }
+    const stored = localStorage.getItem(TOKEN_KEY) || "";
+    return TOKEN_RE.test(stored) ? stored : "";
+  } catch {
+    return "";
+  }
+}
+
+function updateTokenState() {
+  const note = qs("#tokenNote");
+  if (note) note.hidden = Boolean(state.token);
 }
 
 /* ---------------------------------------------------------------- detection */
@@ -310,7 +352,7 @@ function clearError() {
 }
 
 function updateSendState() {
-  sendBtn.disabled = !state.ready || state.sending;
+  sendBtn.disabled = !state.ready || state.sending || !state.token;
   sendBtn.textContent = state.sending ? "Mengirim…" : "Kirim ke Dashboard";
 }
 
@@ -318,6 +360,10 @@ function updateSendState() {
 
 async function sendReport() {
   if (!state.ready || state.sending) return;
+  if (!state.token) {
+    showError("Halaman ini belum terhubung ke akun. Buka dashboard, masuk atau daftar, lalu pindai QR / salin tautan agent mobile.");
+    return;
+  }
   state.sending = true;
   updateSendState();
   setStatus("sending", "Mengirim laporan ke dashboard…");
@@ -327,7 +373,7 @@ async function sendReport() {
     const payload = buildPayload();
     const response = await fetchJson("/api/report", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${state.token}` },
       body: JSON.stringify(payload),
     });
     setStatus("sent", "Laporan tersimpan");
@@ -338,6 +384,18 @@ async function sendReport() {
     successCard.scrollIntoView({ behavior: "smooth", block: "center" });
     toast("Spesifikasi terkirim");
   } catch (error) {
+    if (error.status === 401) {
+      state.token = null;
+      try {
+        localStorage.removeItem(TOKEN_KEY);
+      } catch {
+        /* ignore */
+      }
+      updateTokenState();
+      showError("Token akun tidak valid atau sudah diganti. Buka dashboard lalu pindai QR / salin tautan agent mobile yang baru.");
+      setStatus("error", "Token tidak valid");
+      return;
+    }
     const offline = typeof navigator.onLine === "boolean" && !navigator.onLine;
     showError(
       offline
@@ -414,6 +472,8 @@ function registerServiceWorker() {
 
 async function init() {
   state.deviceId = getOrCreateDeviceId();
+  state.token = loadIngestToken();
+  updateTokenState();
   registerServiceWorker();
 
   try {
